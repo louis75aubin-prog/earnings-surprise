@@ -1,5 +1,7 @@
 # Earnings Surprise
 
+[![Tests](https://github.com/louis75aubin-prog/earnings-surprise/actions/workflows/tests.yml/badge.svg)](https://github.com/louis75aubin-prog/earnings-surprise/actions/workflows/tests.yml)
+
 **Quand une entreprise annonce des bénéfices meilleurs (ou pires) que prévu, comment réagit son action en bourse ?**
 
 Ce projet compare, résultat par résultat :
@@ -40,12 +42,28 @@ Bonnes surprises : 8/8, dont 3 suivies d'une hausse de l'action par rapport au m
 
 Ce qui en ressort :
 
-- **Une mauvaise surprise est punie** : l'action fait moins bien que son indice dans 69 % des cas, −2,3 % en moyenne.
-- **Une bonne surprise n'est guère récompensée** : l'action bat son indice dans 52 % des cas seulement, à peine mieux qu'à pile ou face, pour +0,15 % en moyenne. Battre le consensus est déjà attendu par le marché.
+- **Une mauvaise surprise est punie** : l'action fait moins bien que son indice dans 69 % des cas (intervalle de confiance à 95 % : 60–79 %), −2,3 % en moyenne (−4,0 à −0,6 %).
+- **Une bonne surprise n'est guère récompensée** : l'action bat son indice dans 52 % des cas seulement (47–58 %), pour +0,15 % en moyenne (−0,4 à +0,6 %). Ni l'un ni l'autre ne se distingue du hasard : battre le consensus est déjà attendu par le marché.
 - **Il faut une très grosse surprise pour faire bouger l'action** : la réaction moyenne reste sous +0,5 % jusqu'à 20 % de surprise, et n'atteint que +1,3 % au-delà.
-- La corrélation (de rangs) entre surprise et réaction est faible (+0,19), et varie beaucoup d'une entreprise à l'autre : très forte pour Bank of America (+0,95) ou Allianz (+0,93), négative pour Adobe (−0,62) ou AstraZeneca (−0,52).
+- La corrélation (de rangs) entre surprise et réaction est faible (+0,19, intervalle +0,10 à +0,29) mais bien positive, et varie beaucoup d'une entreprise à l'autre : très forte pour Bank of America (+0,95) ou Allianz (+0,93), négative pour Adobe (−0,62) ou AstraZeneca (−0,52).
 
 Ces conclusions ne viennent pas des mouvements du marché : sans l'ajustement par l'indice, on obtient presque les mêmes chiffres (53 % et 69 %).
+
+### Les résultats sont-ils solides ?
+
+`python stats.py` ajoute des intervalles de confiance à 95 % à partir de `data/reactions.csv`, sans appel à Yahoo Finance :
+
+| | Valeur | Intervalle à 95 % |
+|---|---|---|
+| Bonne surprise : l'action bat son indice | 52,3 % | 47,0 – 57,5 % |
+| Bonne surprise : réaction moyenne | +0,15 % | −0,38 à +0,64 % |
+| Mauvaise surprise : l'action fait moins bien que son indice | 69,0 % | 59,8 – 78,6 % |
+| Mauvaise surprise : réaction moyenne | −2,25 % | −3,96 à −0,61 % |
+| Corrélation (rangs) surprise / réaction | +0,19 | +0,10 à +0,29 |
+
+Les 8 résultats d'une même entreprise ne sont pas indépendants (une action volatile réagit fort à chaque publication). Les intervalles sont donc calculés par **bootstrap par entreprise** : on tire au hasard, avec remise, 54 entreprises parmi les 54, on garde tous leurs résultats et on recalcule la statistique, 5 000 fois.
+
+Conclusion : la punition des mauvaises surprises est nette, l'intervalle reste loin de 50 % et de 0. Pour les bonnes surprises, 50 % et 0 sont dans l'intervalle : on ne peut pas dire que le marché les récompense. Seules 84 mauvaises surprises (36 entreprises) sont observées, d'où un intervalle plus large.
 
 **Pourquoi seulement 11 valeurs du CAC 40 ?** Yahoo Finance n'a pas d'historique trimestriel de BPA prévu/réel pour la plupart des autres (LVMH, L'Oréal, Hermès, Safran, Schneider…), souvent parce qu'elles ne publient leurs bénéfices que deux fois par an. Elles sont donc absentes de l'échantillon.
 
@@ -105,8 +123,16 @@ python main.py          # Amazon par défaut
 python main.py AAPL     # ou n'importe quel ticker Yahoo Finance
 python multi.py         # 54 entreprises, enregistre data/reactions.csv
 python scatter.py       # nuage de points -> scatter.png
+python stats.py         # intervalles de confiance, à partir de data/reactions.csv
 python gaap.py          # bonus GAAP vs normalisé
 streamlit run app.py    # application web
+```
+
+Tests (hors ligne, lancés aussi à chaque push par GitHub Actions) :
+
+```bash
+pip install -r requirements-dev.txt
+pytest
 ```
 
 `requirements.txt` demande yfinance 1.8.0 ou plus récent, première version qui inclut le paramètre `methodology` (nécessaire pour le bonus seulement).
@@ -128,6 +154,8 @@ L'onglet « Toutes les entreprises » lit les fichiers de `data/`, il fonctionne
 5. ✅ Bonus : comparer les BPA GAAP et normalisés (non-GAAP), via le paramètre `methodology` ajouté à yfinance
 6. ✅ Réaction mesurée par rapport au marché (action − indice)
 7. ✅ Application en ligne sur Streamlit Community Cloud
+8. ✅ Intervalles de confiance par bootstrap par entreprise
+9. ✅ Tests hors ligne et intégration continue
 
 ## Données
 
