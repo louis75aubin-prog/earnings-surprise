@@ -49,6 +49,38 @@ def window_return(prices: pd.Series, start, end) -> float:
     return (after.iloc[0] / before.iloc[-1] - 1) * 100
 
 
+def announcement_moment(ts: pd.Timestamp, market_open: tuple, market_close: tuple) -> str:
+    """Moment de l'annonce par rapport à la séance, d'après l'heure locale de `ts`.
+
+    Avant l'ouverture : la séance du jour réagit. Après la clôture : celle du
+    lendemain. Pendant la séance (souvent une heure approximative chez Yahoo) :
+    l'heure est jugée incertaine.
+    """
+    hm = (ts.hour, ts.minute)
+    if hm < market_open:
+        return "avant ouverture"
+    if hm >= market_close:
+        return "après clôture"
+    return "heure incertaine"
+
+
+def event_window(trading_days, day, moment: str):
+    """Séances (veille, lendemain) qui encadrent la réaction, ou None si hors données.
+
+    - avant ouverture : clôture du jour J vs clôture de la séance précédente ;
+    - après clôture : clôture de la séance suivante vs clôture du jour J ;
+    - heure incertaine : clôture de la séance suivante vs clôture de la précédente.
+
+    Une annonce un jour sans séance (week-end, jour férié) est encadrée par la
+    séance précédente et la suivante.
+    """
+    before = [d for d in trading_days if (d <= day if moment == "après clôture" else d < day)]
+    after = [d for d in trading_days if (d >= day if moment == "avant ouverture" else d > day)]
+    if not before or not after:
+        return None
+    return before[-1], after[0]
+
+
 def surprise_pct(row) -> float:
     """Surprise fournie par Yahoo, ou recalculée si elle manque."""
     if pd.notna(row["Surprise(%)"]):
@@ -88,24 +120,13 @@ def earnings_reactions(ticker: str, n: int = 8) -> pd.DataFrame:
     for ts, row in earnings.iterrows():
         ts = ts.tz_convert(exchange_tz)
         day = ts.date()
-        hm = (ts.hour, ts.minute)
-        # Avant l'ouverture : clôture du jour J vs clôture de la veille.
-        # Après la clôture : clôture du lendemain vs clôture du jour J.
-        # Pendant la séance (souvent une heure approximative chez Yahoo) :
-        # on prend large, clôture du lendemain vs clôture de la veille.
-        if hm < market_open:
-            moment = "avant ouverture"
-        elif hm >= market_close:
-            moment = "après clôture"
-        else:
-            moment = "heure incertaine"
-        before = [d for d in prices.index if (d <= day if moment == "après clôture" else d < day)]
-        after = [d for d in prices.index if (d >= day if moment == "avant ouverture" else d > day)]
-        if not before or not after:
+        moment = announcement_moment(ts, market_open, market_close)
+        window = event_window(prices.index, day, moment)
+        if window is None:
             stock_move = market_move = float("nan")
         else:
-            stock_move = window_return(prices, before[-1], after[0])
-            market_move = (window_return(index_prices, before[-1], after[0])
+            stock_move = window_return(prices, *window)
+            market_move = (window_return(index_prices, *window)
                            if index_prices is not None else float("nan"))
         # Sans indice connu pour cette place, on garde la variation brute
         reaction = stock_move - market_move if pd.notna(market_move) else stock_move
