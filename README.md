@@ -93,7 +93,7 @@ Le BPA **GAAP** est le chiffre comptable, éléments exceptionnels compris (plus
 
 La surprise normalisée est un peu plus corrélée à la réaction, la surprise GAAP un peu plus souvent dans le même sens : les deux mesures ne désignent pas le même gagnant, et les écarts ne sont pas significatifs sur 208 résultats. Les deux surprises restent de mauvais prédicteurs : le marché réagit surtout à ce que le BPA ne mesure pas (chiffre d'affaires, marges, prévisions de la direction).
 
-Cette comparaison utilise le paramètre `methodology` de `Ticker.get_earnings_history()`, que j'ai ajouté à yfinance ([ranaroussi/yfinance#2999](https://github.com/ranaroussi/yfinance/pull/2999), intégré à la branche `dev`). `python gaap.py AMZN` affiche le détail pour une entreprise.
+Cette comparaison utilise le paramètre `methodology` de `Ticker.get_earnings_history()`, que j'ai ajouté à yfinance ([ranaroussi/yfinance#2999](https://github.com/ranaroussi/yfinance/pull/2999), publié dans yfinance 1.8.0). `python gaap.py AMZN` affiche le détail pour une entreprise.
 
 ## Installation
 
@@ -109,7 +109,7 @@ python gaap.py          # bonus GAAP vs normalisé
 streamlit run app.py    # application web
 ```
 
-`requirements.txt` installe yfinance depuis la branche `dev` du dépôt officiel, en attendant la prochaine version publiée sur PyPI qui inclura le paramètre `methodology` (nécessaire pour le bonus seulement).
+`requirements.txt` demande yfinance 1.8.0 ou plus récent, première version qui inclut le paramètre `methodology` (nécessaire pour le bonus seulement).
 
 ## Déployer l'application sur Streamlit Community Cloud
 
